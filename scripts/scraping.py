@@ -1,8 +1,10 @@
 import asyncio
+import re
 from contextlib import aclosing
 
 from loguru import logger
 from twscrape import API, parse_tweets, parse_users
+from twscrape import queue_client as _twscrape_qc
 
 from config import ACCOUNTS_DB
 
@@ -102,28 +104,99 @@ async def search_tweets_watched(query: str, n: int = 100, product: str = "Top",
     get_retweeters: twscrape las pide seguidas y una consulta que desborda son
     ~40 peticiones en ráfaga desde la misma IP, lo que dispara el 429 de
     Cloudflare en temas densos (debate cara a cara, 20-11-2026)."""
-    blocked: list[str] = []
-    handler = logger.add(_block_sink(blocked), level="WARNING")
-    try:
-        api = API(ACCOUNTS_DB)
-        tweets = []
-        async with aclosing(api.search_raw(query, limit=n, kv={"product": product})) as pages:
-            async for rep in pages:
-                tweets.extend(_tweet_to_dict(t) for t in parse_tweets(rep.json(), n))
-                if page_pause:
-                    await asyncio.sleep(page_pause)
-    finally:
-        logger.remove(handler)
-    return tweets, (blocked[-1] if blocked else None)
+    api = API(ACCOUNTS_DB)
+    suspects: list[str] = []  # cuentas desactivadas en esta llamada por los 404
+    while True:
+        blocked: list[str] = []
+        disabled: list[str] = []
+        _REJECTED_404.clear()
+        handler = logger.add(_block_sink(blocked, disabled), level="TRACE")
+        try:
+            tweets = []
+            async with aclosing(api.search_raw(query, limit=n, kv={"product": product})) as pages:
+                async for rep in pages:
+                    tweets.extend(_tweet_to_dict(t) for t in parse_tweets(rep.json(), n))
+                    if page_pause:
+                        await asyncio.sleep(page_pause)
+        finally:
+            logger.remove(handler)
+        rejected = list(dict.fromkeys(_REJECTED_404))
+        if rejected:
+            # la consulta se abortó: nunca es «ventana sin más tweets»
+            blocked.append(f"X answered 404 to account {', '.join(rejected)}")
+        if tweets or not (disabled or rejected):
+            return tweets, (blocked[-1] if blocked else None)
+        # X niega la búsqueda a esa cuenta (27-11-2026): fuera del pool y otra vez
+        for username in dict.fromkeys(disabled):
+            await api.pool.mark_inactive(username, "Search disabled by X (ProductDisabled)")
+            logger.warning(f"Account {username} deactivated: X denies it search "
+                           f"(ProductDisabled, restricted account). Retrying with another account.")
+        for username in rejected:
+            if suspects:
+                # otra cuenta más con 404: no es la cuenta sino X o twscrape
+                # (el fallo del x-client-transaction-id, #248). Se devuelven al
+                # pool las desactivadas y la descarga se trata como bloqueada.
+                for s in suspects:
+                    await api.pool.set_active(s, True)
+                logger.warning(f"X answered 404 to several accounts ({', '.join(suspects + [username])}): "
+                               f"not deactivating them. If some are suspended, delete them in Accounts.")
+                return tweets, blocked[-1]
+            await api.pool.mark_inactive(username, "Search rejected by X (404, suspended account?)")
+            suspects.append(username)
+            logger.warning(f"Account {username} deactivated: X rejects its searches with 404 "
+                           f"(suspended account?). Retrying with another account.")
 
 
-def _block_sink(blocked: list[str]):
+# Cuenta suspendida (27-11-2026, eliza_restapi, horas después del ProductDisabled):
+# X responde 404 a toda búsqueda. twscrape lo toma por su fallo del
+# x-client-transaction-id (#248), reintenta tres veces y lanza AbortReqError,
+# que su propio QueueClient traga: la consulta acaba vacía, sin aviso y sin
+# bloquear la cuenta, que vuelve a salir en la siguiente. Solo Ctx.req sabe qué
+# cuenta era, así que se envuelve para anotarla.
+_REJECTED_404: list[str] = []
+
+
+def _watch_ctx_req():
+    ctx_cls = getattr(_twscrape_qc, "Ctx", None)
+    abort_exc = getattr(_twscrape_qc, "AbortReqError", None)
+    if ctx_cls is None or abort_exc is None or getattr(ctx_cls.req, "_watched", False):
+        return
+    original = ctx_cls.req
+
+    async def req(self, method, url, params=None):
+        try:
+            return await original(self, method, url, params=params)
+        except abort_exc:
+            _REJECTED_404.append(self.acc.username)
+            raise
+
+    req._watched = True
+    ctx_cls.req = req
+
+
+_watch_ctx_req()
+
+
+# Respuesta de X a una cuenta restringida (27-11-2026, eliza_restapi): HTTP 200,
+# "(-1) InvalidArgument: ProductDisabled: Closed gate stopped execution of the
+# pipeline (LatestTabSrpDenySuspendedUsers)" y timeline vacío. twscrape lo deja
+# pasar como aviso con datos (DEBUG) y la búsqueda acaba sin tweets ni error.
+# Su log TRACE "status - remaining/limit - username - errores" lleva la cuenta.
+_DISABLED_RE = re.compile(r"^\s*\d+ - \S+\s*/\s*\S+ - (\S+) - .*ProductDisabled")
+
+
+def _block_sink(blocked: list[str], disabled: list[str] | None = None):
     """Sink de loguru que guarda en blocked los avisos "Blocked by ..." de
-    twscrape (Cloudflare/HTML), la única señal de que abortó la petición."""
+    twscrape (Cloudflare/HTML), la única señal de que abortó la petición, y en
+    disabled las cuentas a las que X niega la búsqueda (ProductDisabled)."""
     def sink(message):
-        if message.record["name"].startswith("twscrape") and \
-                message.record["message"].startswith("Blocked by"):
-            blocked.append(message.record["message"])
+        record = message.record
+        if not record["name"].startswith("twscrape"):
+            return
+        if record["message"].startswith("Blocked by"):
+            blocked.append(record["message"])
+        elif disabled is not None and (m := _DISABLED_RE.match(record["message"])):
+            disabled.append(m.group(1))
     return sink
 
 
@@ -214,20 +287,36 @@ async def get_retweeters(tweet_id: int | str, n: int = 100, page_pause: float = 
     seguidas y un tweet con miles de RTs eran cientos de peticiones en ráfaga
     desde la misma IP, que es lo que disparaba el 429 de Cloudflare (12-10-2026).
     Dormir con el generador suspendido retrasa la petición de la página siguiente."""
-    blocked: list[str] = []
-    handler = logger.add(_block_sink(blocked), level="WARNING")
-    try:
-        api = API(ACCOUNTS_DB)
-        retweeters = []
-        async for rep in api.retweeters_raw(int(tweet_id), limit=n):
-            retweeters.extend(_user_to_dict(u) for u in parse_users(rep.json(), n))
-            if page_pause:
-                await asyncio.sleep(page_pause)
-    finally:
-        logger.remove(handler)
-    if blocked:
-        raise RuntimeError(f"request aborted by twscrape ({blocked[-1]})")
-    return retweeters
+    api = API(ACCOUNTS_DB)
+    suspects: list[str] = []
+    while True:
+        blocked: list[str] = []
+        _REJECTED_404.clear()
+        handler = logger.add(_block_sink(blocked), level="WARNING")
+        try:
+            retweeters = []
+            async for rep in api.retweeters_raw(int(tweet_id), limit=n):
+                retweeters.extend(_user_to_dict(u) for u in parse_users(rep.json(), n))
+                if page_pause:
+                    await asyncio.sleep(page_pause)
+        finally:
+            logger.remove(handler)
+        if blocked:
+            raise RuntimeError(f"request aborted by twscrape ({blocked[-1]})")
+        rejected = list(dict.fromkeys(_REJECTED_404))
+        if not rejected:
+            return retweeters
+        # cuenta suspendida: 404 y twscrape aborta en silencio (ver _REJECTED_404)
+        if retweeters or suspects:
+            for s in suspects:
+                await api.pool.set_active(s, True)
+            raise RuntimeError(f"request aborted by twscrape (X answered 404 to "
+                               f"{', '.join(suspects + rejected)})")
+        username = rejected[0]
+        await api.pool.mark_inactive(username, "Request rejected by X (404, suspended account?)")
+        suspects.append(username)
+        logger.warning(f"Account {username} deactivated: X rejects its requests with 404 "
+                       f"(suspended account?). Retrying with another account.")
 
 
 async def tweet_details(tweet_id: int | str) -> dict | None:

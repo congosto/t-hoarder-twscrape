@@ -1,4 +1,5 @@
 import queue
+import re
 import time
 from types import SimpleNamespace
 from pathlib import Path
@@ -26,7 +27,8 @@ def _start_forwarding_twscrape_logs(log):
 
     def sink(message):
         record = message.record
-        if record["name"].startswith("twscrape"):
+        # "scraping": avisos propios sobre cuentas (p. ej. una desactivada)
+        if record["name"].startswith(("twscrape", "scraping")):
             pending.put(f"[twscrape] {record['message']}")
 
     def drain():
@@ -94,6 +96,26 @@ def _to_dataframe(tweets: list[dict]) -> pd.DataFrame:
 
 def _write_csv(df: pd.DataFrame, path: Path, append: bool) -> None:
     df.to_csv(path, mode="a" if append else "w", header=not append, index=False, encoding="utf-8")
+
+
+def _grouped(query: str) -> str:
+    """Envuelve la consulta en paréntesis si tiene un OR suelto, antes de
+    añadirle las fechas: sin ellos X aplica since:/until: solo al último
+    término y el resto llega sin acotar (27-11-2026: «#a OR #b ... since:..
+    until:..» trajo 1.158 de 1.213 tweets del día siguiente)."""
+    q = query.strip()
+    if not re.search(r"\bOR\b", q):
+        return q
+    if q.startswith("("):
+        depth = 0
+        for i, ch in enumerate(q):
+            depth += ch == "("
+            depth -= ch == ")"
+            if depth == 0:
+                if i == len(q) - 1:
+                    return q  # ya va entera entre paréntesis
+                break
+    return f"({q})"
 
 
 def _fmt_elapsed(seconds: int) -> str:
@@ -293,7 +315,7 @@ def historical_search(data_path: Path, dataset: str, prefix: str, query: str, si
             nonlocal append, overflow_count
             pace()
             log(f"From {a} to {b}")
-            query_date = f"{query} {_time_operators(a, b, product)}"
+            query_date = f"{_grouped(query)} {_time_operators(a, b, product)}"
             log(f"--> Downloading {query_date} (product={product}) ......")
             tweets = stats.search(query_date, n=n, product=product, log=log)
             log(f"Downloaded {len(tweets)} tweets")
@@ -533,7 +555,7 @@ def optimized_search(data_path: Path, dataset: str, prefix: str, query: str, sin
 
         def fetch(a, b, freq):
             pace()
-            query_date = f"{query} {_optimized_operators(a, b)}"
+            query_date = f"{_grouped(query)} {_optimized_operators(a, b)}"
             log(f"--> Downloading {query_date} (product=Latest, frequency={freq}) ......")
             tweets = stats.search(query_date, n=n, product="Latest", log=log)
             log(f"Downloaded {len(tweets)} tweets")
