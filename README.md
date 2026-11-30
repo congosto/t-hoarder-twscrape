@@ -68,6 +68,10 @@ La app funciona con **Python 3.11 o superior**.
 2. Ejecuta el instalador.
 3. **⚠️ Muy importante (Windows):** en la primera pantalla del instalador, marca la casilla **«Add python.exe to PATH»** antes de pulsar «Install Now». Si no la marcas, los comandos siguientes no funcionarán.
 4. Termina la instalación.
+5. **macOS:** una vez instalado, abre la carpeta `/Aplicaciones/Python 3.13/` (o la
+   de la versión que hayas instalado) y haz doble clic en
+   **`Install Certificates.command`**. Sin ese paso pueden aparecer errores de
+   SSL o de certificados al instalar las dependencias.
 
 Para comprobar que quedó bien instalado, abre una terminal (ver Paso 3) y escribe:
 
@@ -77,6 +81,13 @@ python --version
 
 Debe responder algo como `Python 3.13.x`. (En macOS/Linux puede que tengas que
 escribir `python3` en lugar de `python`.)
+
+> **⚠️ macOS:** en el Mac el comando es `python3`, y no hay `pip` a secas
+> (o, si lo hay, puede ser de otro Python). Por eso, en los pasos siguientes
+> se usa siempre `python3 -m ...`: así pip y Streamlit van con el mismo Python
+> que acabas de comprobar. Ese Python debe ser **3.10 o superior**; si
+> `python3 --version` responde 3.9, es el que trae el Mac de serie, y hay que
+> instalar uno nuevo desde python.org.
 
 ### Paso 2 · Descargar la app
 
@@ -117,6 +128,18 @@ En la misma terminal del Paso 3, copia y pega este comando:
 pip install -r requirements.txt
 ```
 
+**En macOS**, usa en su lugar:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+> Si pip responde `No matching distribution found for twscrape`, no es que la
+> librería no exista: estás instalando con un Python anterior a 3.10 (ver la
+> nota del Paso 1). Si responde `externally-managed-environment` (Python de
+> Homebrew), crea antes un entorno virtual con `python3 -m venv .venv` y
+> actívalo con `source .venv/bin/activate`; después repite la instalación.
+
 Esto descarga e instala las librerías que la app necesita (Streamlit, pandas,
 matplotlib, twscrape…). Tarda un poco la primera vez; solo hay que hacerlo una
 vez. Son librerías habituales, así que no interfieren con otros programas.
@@ -131,6 +154,16 @@ En la terminal (situada en la carpeta de la app, Paso 3), arranca la app:
 ```bash
 streamlit run app/app.py
 ```
+
+**En macOS**, arráncala con el mismo Python con el que instalaste las
+dependencias:
+
+```bash
+python3 -m streamlit run app/app.py
+```
+
+(Si al arrancar aparece `No module named 'twscrape'`, la app se está
+ejecutando con otro Python distinto del de la instalación.)
 
 Se abrirá sola en tu navegador (si no, entra a `http://localhost:8501`). Para
 **parar** la app, vuelve a la terminal y pulsa `Ctrl + C`.
