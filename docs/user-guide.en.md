@@ -743,7 +743,32 @@ Recommendations:
   - *ct0* — the `ct0` cookie obtained above
 
 - **Active Accounts** — shows the list of registered accounts and their
-  status, to check at a glance how many you are downloading with.
+  status, to check at a glance how many you are downloading with. If
+  twscrape has deactivated an account, the *error_msg* column says why.
+
+- **Test Accounts** — tests the chosen accounts (all of them by default).
+  Each one runs a short search (20 tweets, Latest) on its own, without
+  handing the work to another, and the console and the results table say
+  what is wrong with it:
+  - *OK* — it works.
+  - *Busy* — a running download is using it, or it is resting after an X
+    limit; it is not tested so as not to spend its quota.
+  - *Rate limited* — it has used up its quota; it is available again at the
+    time shown.
+  - *Restricted* — X denies it search (restricted account); it is
+    deactivated.
+  - *Suspended?* — X answers 404 to its searches, the usual sign of a
+    suspended account.
+  - *Session expired* / *No session* — X no longer accepts its cookies, or it
+    has none; add it again in **New Account** with fresh cookies.
+  - *Blocked* — Cloudflare cut the request off; it is the IP, not the
+    account. Wait a few minutes.
+  - *twscrape error* — twscrape cannot sign requests because X changed its
+    website; update twscrape.
+
+  With *Reactivate inactive accounts that pass the test* ticked, inactive
+  accounts that pass go back into the pool. It takes about 10 seconds per
+  account.
 
 - **Delete Account** — removes an account from the pool (for example, if X
   has blocked it and it no longer contributes quota).

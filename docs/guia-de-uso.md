@@ -750,7 +750,31 @@ repartir la cuota de peticiones (el *pool de cuentas* explicado en
   - *ct0* — cookie `ct0` obtenida arriba
 
 - **Active Accounts** — muestra la lista de cuentas dadas de alta y su
-  estado, para comprobar de un vistazo con cuántas se está descargando.
+  estado, para comprobar de un vistazo con cuántas se está descargando. Si
+  twscrape ha desactivado una cuenta, la columna *error_msg* dice por qué.
+
+- **Test Accounts** — prueba las cuentas elegidas (por defecto, todas). Cada
+  una hace ella sola una búsqueda corta (20 tweets, Latest), sin pasar el
+  trabajo a otra, y la consola y la tabla de resultados dicen qué le pasa:
+  - *OK* — funciona.
+  - *Busy* — la está usando una descarga en curso o está descansando tras
+    un límite de X; no se prueba para no gastarle cuota.
+  - *Rate limited* — ha agotado su cuota; vuelve a estar disponible a la hora
+    indicada.
+  - *Restricted* — X le niega la búsqueda (cuenta restringida); se desactiva.
+  - *Suspended?* — X responde 404 a sus búsquedas, lo habitual en una cuenta
+    suspendida.
+  - *Session expired* / *No session* — X ya no acepta sus cookies, o no
+    tiene; hay que volver a darla de alta en **New Account** con cookies
+    nuevas.
+  - *Blocked* — Cloudflare ha cortado la petición; es la IP, no la cuenta.
+    Espera unos minutos.
+  - *twscrape error* — twscrape no sabe firmar las peticiones porque X ha
+    cambiado su web; hay que actualizar twscrape.
+
+  Con *Reactivate inactive accounts that pass the test* marcado, las cuentas
+  inactivas que superan la prueba vuelven al pool. Tarda unos 10 segundos por
+  cuenta.
 
 - **Delete Account** — elimina una cuenta del pool (por ejemplo, si X la ha
   bloqueado y ya no aporta cuota).

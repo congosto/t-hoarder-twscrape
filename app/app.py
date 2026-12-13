@@ -485,7 +485,7 @@ with left:
     section = st.session_state.section
 
     if section == "Settings":
-        tab1, tab2, tab3 = st.tabs(["New Account", "Active Accounts", "Delete Account"])
+        tab1, tab2, tab_test, tab3 = st.tabs(["New Account", "Active Accounts", "Test Accounts", "Delete Account"])
         with tab1:
             new_username = st.text_input("Username", key="new_username")
             new_password = st.text_input("Password", type="password", key="new_password")
@@ -513,9 +513,30 @@ with left:
                 st.session_state.active_accounts = run_async(accounts.list_accounts())
             data = st.session_state.get("active_accounts", [])
             if data:
-                set_result_df(pd.DataFrame(data)[["username", "email", "active"]], "Cuentas activas")
+                set_result_df(pd.DataFrame(data)[["username", "email", "active", "error_msg"]], "Cuentas activas")
             else:
                 st.write("No data. Click 'Refresh list'.")
+        with tab_test:
+            st.caption("Each account runs one short search (20 tweets, Latest) on its own, "
+                       "so you can see which ones work. Accounts in use by a download are skipped.")
+            all_users = [a["username"] for a in st.session_state.get("active_accounts", [])]
+            test_users = st.multiselect("Accounts to test", all_users, default=all_users, key="test_users")
+            test_reactivate = st.checkbox("Reactivate inactive accounts that pass the test", value=True,
+                                          key="test_reactivate")
+            if st.button("Test accounts", disabled=not test_users):
+                log(f"Testing {len(test_users)} accounts...")
+                # run_async ejecuta en otro hilo, sin acceso a session_state:
+                # la consola se escribe al terminar
+                with st.spinner(f"Testing {len(test_users)} accounts..."):
+                    results = run_async(accounts.test_accounts(test_users, reactivate=test_reactivate))
+                for row in results:
+                    line = f"@{row['username']}: {row['status']} - {row['detail']}"
+                    (log if row["status"] in ("OK", "Busy") else log_error)(line)
+                ok = sum(r["status"] == "OK" for r in results)
+                log(f"Accounts test: {ok}/{len(results)} OK")
+                set_result_df(pd.DataFrame(results)[["username", "status", "detail", "tweets", "active"]],
+                              "Test de cuentas")
+                st.session_state.active_accounts = run_async(accounts.list_accounts())
         with tab3:
             del_username = st.text_input("Username to delete", key="del_username")
             if st.button("Delete account"):

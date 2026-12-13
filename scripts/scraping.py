@@ -118,6 +118,8 @@ async def search_tweets_watched(query: str, n: int = 100, product: str = "Top",
                     tweets.extend(_tweet_to_dict(t) for t in parse_tweets(rep.json(), n))
                     if page_pause:
                         await asyncio.sleep(page_pause)
+        except _AbortReqError as e:
+            _note_abort(e, blocked)
         finally:
             logger.remove(handler)
         rejected = list(dict.fromkeys(_REJECTED_404))
@@ -176,6 +178,19 @@ def _watch_ctx_req():
 
 _watch_ctx_req()
 
+# Desde twscrape 0.21 las peticiones abortadas (bloqueo de Cloudflare, 404,
+# error de X sin datos) lanzan AbortReqError en vez de acabar en silencio
+# (13-12-2026). Se capturan para seguir distinguiendo bloqueo de «sin datos»
+# con la misma lógica de antes (blocked / _REJECTED_404).
+_AbortReqError = getattr(_twscrape_qc, "AbortReqError", None) or type("_NeverRaised", (Exception,), {})
+
+
+def _note_abort(e: Exception, blocked: list[str]):
+    """Anota en blocked un AbortReqError que no hayan anotado ya el sink
+    ("Blocked by ...") ni el vigilante de 404."""
+    if not blocked and not _REJECTED_404:
+        blocked.append(str(e)[:200])
+
 
 # Respuesta de X a una cuenta restringida (27-11-2026, eliza_restapi): HTTP 200,
 # "(-1) InvalidArgument: ProductDisabled: Closed gate stopped execution of the
@@ -232,7 +247,10 @@ async def user_about(username: str, api: API | None = None) -> dict | None:
     (abortada: bloqueo, rate limit, fallo de x-client-transaction-id) lanza
     RuntimeError, para que se anote como error y se reintente, no como not_found."""
     api = api or API(ACCOUNTS_DB)
-    rep = await api.user_about_raw(username)
+    try:
+        rep = await api.user_about_raw(username)
+    except _AbortReqError as e:
+        raise RuntimeError(f"request aborted by twscrape ({str(e)[:200]})") from e
     if not rep:
         raise RuntimeError("no response from X (request aborted by twscrape)")
     obj = ((rep.json().get("data") or {}).get("user_result_by_screen_name") or {}).get("result")
@@ -299,6 +317,8 @@ async def get_retweeters(tweet_id: int | str, n: int = 100, page_pause: float = 
                 retweeters.extend(_user_to_dict(u) for u in parse_users(rep.json(), n))
                 if page_pause:
                     await asyncio.sleep(page_pause)
+        except _AbortReqError as e:
+            _note_abort(e, blocked)
         finally:
             logger.remove(handler)
         if blocked:
