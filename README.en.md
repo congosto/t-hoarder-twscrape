@@ -192,15 +192,23 @@ t-hoarder icon and start the app with a double click.
 
 **macOS**
 
-1. In the app folder, create a text file named `t-hoarder.command` with this content:
+1. Open Terminal in the app folder (installation Step 3) and paste these two
+   lines. The first creates the `t-hoarder.command` file, which starts the
+   app; the second makes it executable:
    ```bash
-   #!/bin/bash
-   cd "$(dirname "$0")"
-   streamlit run app/app.py
+   printf '#!/bin/bash\ncd "$(dirname "$0")"\npython3 -m streamlit run app/app.py\n' > t-hoarder.command
+   chmod +x t-hoarder.command
    ```
-2. Make it executable: open Terminal in the folder and run
-   `chmod +x t-hoarder.command`. You can now start the app by double-clicking it.
-3. For the icon: select `t-hoarder.command`, press **Cmd + I** (Get Info), open `logo_t-hoarder.png` in Preview, copy it (**Cmd + C**) and paste it (**Cmd + V**) onto the small icon at the top-left of the Info window.
+   You can now start the app by double-clicking `t-hoarder.command`: a
+   Terminal window opens (keep it open while you use the app) and then the
+   browser. (Better not to create it with TextEdit: it saves it as rich text
+   or with a `.txt` extension, and then it does not work.)
+2. For the icon: open `logo_t-hoarder.png` in Preview and copy it
+   (**Cmd + C**). Select `t-hoarder.command` in the Finder, press **Cmd + I**
+   (Get Info), click the small icon at the top-left of that window and paste
+   (**Cmd + V**).
+3. To have it on the Desktop: right-click `t-hoarder.command` → **Make Alias**
+   and drag the alias to the Desktop. It keeps the icon.
 
 **Linux**
 

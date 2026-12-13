@@ -192,15 +192,23 @@ el icono de t-hoarder y arrancar la app con un doble clic.
 
 **macOS**
 
-1. En la carpeta de la app, crea un archivo de texto llamado `t-hoarder.command` con este contenido:
+1. Abre Terminal en la carpeta de la app (Paso 3 de la instalación) y pega
+   estas dos líneas. La primera crea el archivo `t-hoarder.command`, que
+   arranca la app; la segunda le da permiso de ejecución:
    ```bash
-   #!/bin/bash
-   cd "$(dirname "$0")"
-   streamlit run app/app.py
+   printf '#!/bin/bash\ncd "$(dirname "$0")"\npython3 -m streamlit run app/app.py\n' > t-hoarder.command
+   chmod +x t-hoarder.command
    ```
-2. Dale permiso de ejecución: abre Terminal en la carpeta y ejecuta
-   `chmod +x t-hoarder.command`. Ya puedes arrancar la app con doble clic sobre él.
-3. Para el icono: selecciona `t-hoarder.command`, pulsa **Cmd + I** (Obtener información), abre `logo_t-hoarder.png` en Vista Previa, cópialo (**Cmd + C**) y pégalo (**Cmd + V**) sobre el icono pequeño de arriba a la izquierda de la ventana de información.
+   Ya puedes arrancar la app con doble clic sobre `t-hoarder.command`: se abre
+   una ventana de Terminal (no la cierres mientras uses la app) y después el
+   navegador. (Mejor no crearlo con TextEdit: lo guarda como texto enriquecido
+   o con extensión `.txt`, y entonces no funciona.)
+2. Para el icono: abre `logo_t-hoarder.png` en Vista Previa y cópialo
+   (**Cmd + C**). Selecciona `t-hoarder.command` en el Finder, pulsa
+   **Cmd + I** (Obtener información), haz clic en el icono pequeño de arriba a
+   la izquierda de esa ventana y pega (**Cmd + V**).
+3. Para tenerlo en el Escritorio: clic derecho sobre `t-hoarder.command` →
+   **Crear alias** y arrastra el alias al Escritorio. Conserva el icono.
 
 **Linux**
 
