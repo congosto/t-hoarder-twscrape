@@ -60,6 +60,21 @@ This guide is written so that anyone can follow it, without assuming any
 familiarity with the terminal. There are four steps: install Python, download the
 app, install its dependencies and run it.
 
+> 🎬 **Rather watch it?** These videos walk through the installation step by step (narrated in Spanish, with Spanish subtitles). Click an image to play it.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/instalacion_windows.mp4"><img src="docs/img/videos/instalacion_windows.jpg" alt="Installing on Windows" width="400"></a><br>
+      <sub><b>Installing on Windows</b> · 3:07</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/instalacion_mac.mp4"><img src="docs/img/videos/instalacion_mac.jpg" alt="Installing on macOS" width="400"></a><br>
+      <sub><b>Installing on macOS</b> · 4:06</sub>
+    </td>
+  </tr>
+</table>
+
 ### Step 1 · Install Python
 
 The app works with **Python 3.11 or higher**.
@@ -180,6 +195,21 @@ in the app folder (Step 3) and run `streamlit run app/app.py`.
 To avoid opening the terminal every time, you can create a shortcut with the
 t-hoarder icon and start the app with a double click.
 
+> 🎬 On video (narrated in Spanish, with Spanish subtitles):
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/icono_windows.mp4"><img src="docs/img/videos/icono_windows.jpg" alt="Shortcut on Windows" width="400"></a><br>
+      <sub><b>Shortcut on Windows</b> · 1:45</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/icono_mac.mp4"><img src="docs/img/videos/icono_mac.jpg" alt="Shortcut on macOS" width="400"></a><br>
+      <sub><b>Shortcut on macOS</b> · 1:58</sub>
+    </td>
+  </tr>
+</table>
+
 **Windows**
 
 1. Right-click on the Desktop (or wherever you want) → **New → Shortcut**.
@@ -235,7 +265,12 @@ request quota. Recommendations:
 - **Each account with its own session**: if two accounts are added with the same cookies, X sees them as one and they share the quota, so the pool yields less than it seems. After copying an account's cookies, **do not log out** in the browser (just close the window, ideally a private one): logging out invalidates those cookies.
 
 The step-by-step instructions to get the cookies and register the accounts are
-in the [user guide](docs/user-guide.en.md#settings).
+in the [user guide](docs/user-guide.en.md#settings), and also in this video (narrated in Spanish, with Spanish subtitles):
+
+<p align="center">
+  <a href="https://congosto.github.io/media/cookies_cuentas.mp4"><img src="docs/img/videos/cookies_cuentas.jpg" alt="Getting the cookies and registering an account" width="400"></a><br>
+  <sub><b>Getting the cookies and registering an account</b> · 3:20</sub>
+</p>
 
 ### If the app lives in Dropbox / OneDrive ("disk I/O error")
 

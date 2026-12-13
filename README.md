@@ -60,6 +60,21 @@ Esta guía está pensada para que la pueda seguir cualquier persona, sin dar por
 sabido el uso de la terminal. Son cuatro pasos: instalar Python, descargar la
 app, instalar sus dependencias y arrancarla.
 
+> 🎬 **¿Prefieres verlo?** Estos vídeos recorren la instalación paso a paso. Pulsa la imagen para reproducirlo.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/instalacion_windows.mp4"><img src="docs/img/videos/instalacion_windows.jpg" alt="Instalación en Windows" width="400"></a><br>
+      <sub><b>Instalación en Windows</b> · 3:07</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/instalacion_mac.mp4"><img src="docs/img/videos/instalacion_mac.jpg" alt="Instalación en macOS" width="400"></a><br>
+      <sub><b>Instalación en macOS</b> · 4:06</sub>
+    </td>
+  </tr>
+</table>
+
 ### Paso 1 · Instalar Python
 
 La app funciona con **Python 3.11 o superior**.
@@ -180,6 +195,21 @@ terminal en la carpeta de la app (Paso 3) y ejecuta `streamlit run app/app.py`.
 Para no tener que abrir la terminal cada vez, puedes crear un acceso directo con
 el icono de t-hoarder y arrancar la app con un doble clic.
 
+> 🎬 En vídeo:
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/icono_windows.mp4"><img src="docs/img/videos/icono_windows.jpg" alt="Acceso directo en Windows" width="400"></a><br>
+      <sub><b>Acceso directo en Windows</b> · 1:45</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://congosto.github.io/media/icono_mac.mp4"><img src="docs/img/videos/icono_mac.jpg" alt="Acceso directo en macOS" width="400"></a><br>
+      <sub><b>Acceso directo en macOS</b> · 1:58</sub>
+    </td>
+  </tr>
+</table>
+
 **Windows**
 
 1. Clic derecho en el Escritorio (o donde quieras) → **Nuevo → Acceso directo**.
@@ -235,7 +265,12 @@ cuota de peticiones. Recomendaciones:
 - **Cada cuenta con su propia sesión**: si dos cuentas se dan de alta con las mismas cookies, para X son la misma y comparten cuota, así que el pool rinde menos de lo que parece. Al copiar las cookies de una cuenta, **no cierres la sesión** en el navegador después (basta con cerrar la ventana, mejor si es privada): cerrar sesión invalida esas cookies.
 
 El paso a paso para obtener las cookies y dar de alta las cuentas está en la
-[guía de uso](docs/guia-de-uso.md#settings).
+[guía de uso](docs/guia-de-uso.md#settings), y también en este vídeo:
+
+<p align="center">
+  <a href="https://congosto.github.io/media/cookies_cuentas.mp4"><img src="docs/img/videos/cookies_cuentas.jpg" alt="Obtener las cookies y dar de alta una cuenta" width="400"></a><br>
+  <sub><b>Obtener las cookies y dar de alta una cuenta</b> · 3:20</sub>
+</p>
 
 ### Si tienes la app en Dropbox / OneDrive (error «disk I/O error»)
 
