@@ -99,10 +99,12 @@ def _lock_until(acc, queue: str = TEST_QUEUE):
 
 
 async def test_account(username: str, db_file: str = DEFAULT_DB_FILE,
-                       reactivate: bool = True) -> dict:
+                       reactivate: bool = True, clear_locks: bool = True) -> dict:
     """Prueba una cuenta con una búsqueda real. Devuelve username, status
-    (OK, Busy, Rate limited, No session, Restricted, Suspended?, Session expired,
-    Blocked, twscrape error, No results, Error), detail, tweets y active."""
+    (OK, Busy, Rate limited, No session, Restricted, Locked by X, Suspended?,
+    Session expired, Blocked, twscrape error, No results, Error), detail, tweets
+    y active. Con clear_locks se quita antes el bloqueo de la cola de búsqueda;
+    si el rate limit sigue vigente, X lo repite y twscrape lo vuelve a anotar."""
     pool = _SingleAccountPool(db_file, username)
     acc = await pool.get(username)
     row = {"username": username, "was_active": bool(acc.active), "status": "", "detail": "",
@@ -112,7 +114,11 @@ async def test_account(username: str, db_file: str = DEFAULT_DB_FILE,
         row.update(status="No session", detail="Missing auth_token/ct0: add the cookies again in New Account")
         return row
     until = _lock_until(acc)
-    if until:
+    # Al desactivar una cuenta twscrape no le quita el bloqueo de 15 min que le
+    # puso al cogerla: en una inactiva es un resto y se limpia siempre
+    if until and (clear_locks or not acc.active):
+        await pool.unlock(username, TEST_QUEUE)
+    elif until:
         # twscrape bloquea la cola 15 min al coger la cuenta y la libera al
         # acabar: un bloqueo vigente es una descarga en curso o un rate limit
         row.update(status="Busy",
@@ -155,13 +161,20 @@ async def test_account(username: str, db_file: str = DEFAULT_DB_FILE,
         if reactivate and not after.active:
             await pool.reactivate(username)
             row["detail"] += "; reactivated"
+    elif "Rate limited:" in log_text and _lock_until(after):
+        # antes que las inactivas: una inactiva también puede topar con el límite
+        row.update(status="Rate limited",
+                   detail=f"Rate limit hit; resting until {_lock_until(after).strftime('%Y-%m-%d %H:%M')} UTC")
+    elif "temporarily locked" in log_text:
+        row.update(status="Locked by X",
+                   detail="Log in to x.com with this account to unlock it, then test it again")
     elif not after.active:
         row.update(status="Session expired",
                    detail=f"Deactivated by twscrape: {after.error_msg or 'session rejected'}; "
                           "add fresh cookies in New Account")
     elif _lock_until(after):
-        row.update(status="Rate limited",
-                   detail=f"Rate limit hit; resting until {_lock_until(after).strftime('%Y-%m-%d %H:%M')} UTC")
+        row.update(status="Error",
+                   detail=f"{messages[-1][:160] if messages else 'Request failed'}; resting until {_lock_until(after).strftime('%Y-%m-%d %H:%M')} UTC")
     else:
         row.update(status="No results", detail=(messages[-1][:200] if messages else "No tweets and no error"))
 
@@ -170,13 +183,13 @@ async def test_account(username: str, db_file: str = DEFAULT_DB_FILE,
 
 
 async def test_accounts(usernames: list[str], db_file: str = DEFAULT_DB_FILE,
-                        reactivate: bool = True, on_result=None) -> list[dict]:
+                        reactivate: bool = True, on_result=None, clear_locks: bool = True) -> list[dict]:
     results = []
     for i, username in enumerate(usernames):
         if i:
             await asyncio.sleep(_TEST_PAUSE)
         try:
-            row = await test_account(username, db_file, reactivate)
+            row = await test_account(username, db_file, reactivate, clear_locks)
         except Exception as e:
             row = {"username": username, "status": "Error", "detail": str(e)[:200], "tweets": 0}
         results.append(row)

@@ -518,17 +518,22 @@ with left:
                 st.write("No data. Click 'Refresh list'.")
         with tab_test:
             st.caption("Each account runs one short search (20 tweets, Latest) on its own, "
-                       "so you can see which ones work. Accounts in use by a download are skipped.")
+                       "so you can see which ones work.")
             all_users = [a["username"] for a in st.session_state.get("active_accounts", [])]
             test_users = st.multiselect("Accounts to test", all_users, default=all_users, key="test_users")
             test_reactivate = st.checkbox("Reactivate inactive accounts that pass the test", value=True,
                                           key="test_reactivate")
+            test_clear_locks = st.checkbox(
+                "Clear rate limits before testing", value=True, key="test_clear_locks",
+                help="If X is still limiting the account, the test shows it and the limit is set again. "
+                     "Untick it while a download is running, so its accounts are skipped.")
             if st.button("Test accounts", disabled=not test_users):
                 log(f"Testing {len(test_users)} accounts...")
                 # run_async ejecuta en otro hilo, sin acceso a session_state:
                 # la consola se escribe al terminar
                 with st.spinner(f"Testing {len(test_users)} accounts..."):
-                    results = run_async(accounts.test_accounts(test_users, reactivate=test_reactivate))
+                    results = run_async(accounts.test_accounts(
+                        test_users, reactivate=test_reactivate, clear_locks=test_clear_locks))
                 for row in results:
                     line = f"@{row['username']}: {row['status']} - {row['detail']}"
                     (log if row["status"] in ("OK", "Busy") else log_error)(line)

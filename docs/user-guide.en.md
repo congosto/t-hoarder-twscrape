@@ -752,11 +752,14 @@ Recommendations:
   what is wrong with it:
   - *OK* — it works.
   - *Busy* — a running download is using it, or it is resting after an X
-    limit; it is not tested so as not to spend its quota.
+    limit; it is not tested so as not to spend its quota. It only appears
+    with *Clear rate limits before testing* unticked.
   - *Rate limited* — it has used up its quota; it is available again at the
     time shown.
   - *Restricted* — X denies it search (restricted account); it is
     deactivated.
+  - *Locked by X* — X has locked it temporarily. Log in to x.com with that
+    account to unlock it, then run the test again.
   - *Suspended?* — X answers 404 to its searches, the usual sign of a
     suspended account.
   - *Session expired* / *No session* — X no longer accepts its cookies, or it
@@ -769,6 +772,12 @@ Recommendations:
   With *Reactivate inactive accounts that pass the test* ticked, inactive
   accounts that pass go back into the pool. It takes about 10 seconds per
   account.
+
+  With *Clear rate limits before testing* ticked, the wait recorded for each
+  account is removed before testing it. This does not bypass X's limit: if it
+  still applies, the account shows as *Rate limited* with the time it is
+  released. Untick it while a download is running, so its accounts are left
+  alone.
 
 - **Delete Account** — removes an account from the pool (for example, if X
   has blocked it and it no longer contributes quota).

@@ -758,10 +758,13 @@ repartir la cuota de peticiones (el *pool de cuentas* explicado en
   trabajo a otra, y la consola y la tabla de resultados dicen qué le pasa:
   - *OK* — funciona.
   - *Busy* — la está usando una descarga en curso o está descansando tras
-    un límite de X; no se prueba para no gastarle cuota.
+    un límite de X; no se prueba para no gastarle cuota. Solo aparece con
+    *Clear rate limits before testing* desmarcado.
   - *Rate limited* — ha agotado su cuota; vuelve a estar disponible a la hora
     indicada.
   - *Restricted* — X le niega la búsqueda (cuenta restringida); se desactiva.
+  - *Locked by X* — X la ha bloqueado temporalmente. Entra en x.com con esa
+    cuenta para desbloquearla y vuelve a pasar el test.
   - *Suspended?* — X responde 404 a sus búsquedas, lo habitual en una cuenta
     suspendida.
   - *Session expired* / *No session* — X ya no acepta sus cookies, o no
@@ -775,6 +778,11 @@ repartir la cuota de peticiones (el *pool de cuentas* explicado en
   Con *Reactivate inactive accounts that pass the test* marcado, las cuentas
   inactivas que superan la prueba vuelven al pool. Tarda unos 10 segundos por
   cuenta.
+
+  Con *Clear rate limits before testing* marcado, se quita la espera anotada
+  en cada cuenta antes de probarla. No salta el límite de X: si sigue vigente,
+  la cuenta sale como *Rate limited* con la hora en que se libera.
+  Desmárcalo si hay una descarga en curso, para no tocar sus cuentas.
 
 - **Delete Account** — elimina una cuenta del pool (por ejemplo, si X la ha
   bloqueado y ya no aporta cuota).
